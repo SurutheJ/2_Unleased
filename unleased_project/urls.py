@@ -17,8 +17,9 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from listings.views import home, vega_chart_png, vega_chart_spec
+from django.views.static import serve as static_serve
 
 urlpatterns = [
     path('', home, name='home'),
@@ -29,7 +30,9 @@ urlpatterns = [
     # A4 Part 1: dedicated chart endpoints, e.g. /vega-lite/chart1.png and /vega-lite/chart1.json
     path('vega-lite/<slug:chart>.png', vega_chart_png, name='vega_chart_png'),
     path('vega-lite/<slug:chart>.json', vega_chart_spec, name='vega_chart_spec'),
+    re_path(r'^media/(?P<path>.*)$', static_serve, {'document_root': settings.MEDIA_ROOT}),
 ]
+
 
 # Serve uploaded listing photos/videos while developing (DEBUG only; a no-op
 # in production, where the web server serves MEDIA_ROOT directly).

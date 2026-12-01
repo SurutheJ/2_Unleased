@@ -40,7 +40,7 @@ if not ALLOWED_HOSTS:
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # Google only accepts https:// redirect URIs for a real domain, so any URL
 # allauth builds without a request (e.g. in emails) must be https too.
-ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
+WHITENOISE_ROOT = MEDIA_ROOTACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
 SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True') == 'True'
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
