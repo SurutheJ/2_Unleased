@@ -30,5 +30,6 @@ urlpatterns = [
     path('mine/', views.MyListingsView.as_view(), name='mine'),                 # A9: my listings (login)
     path('<int:pk>/edit/', views.ListingUpdateView.as_view(), name='update'),   # A9: owner only
     path('<int:pk>/delete/', views.ListingDeleteView.as_view(), name='delete'), # A9: owner only
+    path('<int:pk>/inquiries/<int:inquiry_pk>/respond/', views.inquiry_respond, name='inquiry_respond'),  # lister accepts or declines (POST)
     path('<int:pk>/', views.ListingDetailView.as_view(), name='detail'),  # GET show + POST inquire
 ]

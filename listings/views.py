@@ -15,14 +15,16 @@ from django.conf import settings
 from django.db.models import Avg, Count, Q
 from django.http import Http404
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.template import loader
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
 from django.views import View
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from accounts.models import UnleasedUser
@@ -144,6 +146,16 @@ class ListingDetailView(DetailView):
     model = Listing
     context_object_name = 'listing'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # The lister's inbox: only the owner of this listing ever gets the list,
+        # so other visitors cannot see who inquired or what they wrote.
+        user = self.request.user
+        if user.is_authenticated and user.pk == self.object.lister_id:
+            context['received_inquiries'] = list(
+                self.object.inquiries.select_related('seeker').order_by('-created_at'))
+        return context
+
     def post(self, request, *args, **kwargs):
         # Anyone can view a listing, but sending an inquiry needs an account.
         if not request.user.is_authenticated:
@@ -170,6 +182,32 @@ class ListingDetailView(DetailView):
 
         context = self.get_context_data(inquiry_error=error, inquiry_sent=sent)
         return self.render_to_response(context)
+
+
+@login_required
+@require_POST
+def inquiry_respond(request, pk, inquiry_pk):
+    """
+    POST /listings/<pk>/inquiries/<inquiry_pk>/respond/ : the lister accepts or declines an inquiry.
+
+    The listing is looked up with lister=request.user, so anyone who does not own it
+    gets a 404 and cannot change another lister's inquiries by guessing ids.
+    Accepting is what lets the seeker see the street address (see "My inquiries").
+    """
+    listing = get_object_or_404(Listing, pk=pk, lister=request.user)
+    inquiry = get_object_or_404(Inquiry, pk=inquiry_pk, listing=listing)
+    decision = request.POST.get('decision')
+    if decision == 'accept':
+        inquiry.status = Inquiry.Status.ACCEPTED
+        messages.success(request, f'Accepted. {inquiry.seeker.username} can now see the address.')
+    elif decision == 'decline':
+        inquiry.status = Inquiry.Status.DECLINED
+        messages.success(request, f'Declined the inquiry from {inquiry.seeker.username}.')
+    else:
+        messages.error(request, 'Choose Accept or Decline.')
+        return redirect(listing.get_absolute_url())
+    inquiry.save(update_fields=['status', 'updated_at'])
+    return redirect(listing.get_absolute_url())
 
 
 # ---------------------------------------------------------------------------
@@ -975,6 +1013,11 @@ class MyListingsView(LoginRequiredMixin, OwnListingsMixin, ListView):
     model = Listing
     template_name = 'listings/my_listings.html'
     context_object_name = 'listings'
+
+    def get_queryset(self):
+        # pending_inquiries lets the page flag listings that are waiting for an answer.
+        return super().get_queryset().annotate(
+            pending_inquiries=Count('inquiries', filter=Q(inquiries__status=Inquiry.Status.PENDING)))
 
 
 # ---------------------------------------------------------------------------

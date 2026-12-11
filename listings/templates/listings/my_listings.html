@@ -24,6 +24,7 @@
             <td>
               <a href="{{ listing.get_absolute_url }}"><u>{{ listing.title }}</u></a>
               {% if listing.ai_parsed %}<span class="lf-tag">AI-assisted</span>{% endif %}
+              {% if listing.pending_inquiries %}<a class="lf-tag lf-tag--alert" href="{{ listing.get_absolute_url }}#inquiries">{{ listing.pending_inquiries }} new inquir{{ listing.pending_inquiries|pluralize:"y,ies" }}</a>{% endif %}
             </td>
             <td>${{ listing.monthly_rent|floatformat:"0" }}/mo</td>
             <td>{{ listing.available_from|date:"M j, Y" }} to {{ listing.available_until|date:"M j, Y" }}</td>
