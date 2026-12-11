@@ -42,7 +42,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Top nav */
 /* Two rows: logo + account area on top, the tabs on their own full-width row
-   below. With 11 tabs one row no longer fits inside the 1180px page. */
+   below. Related pages sit in dropdown groups (Find, My space, Analytics) so the row stays short. */
 .topnav {
   display: flex;
   flex-wrap: wrap;
@@ -63,9 +63,8 @@ a { color: inherit; text-decoration: none; }
 .tabs {
   order: 3; flex: 1 0 100%;
   display: flex; justify-content: flex-start; column-gap: clamp(12px, 2.4vw, 26px);
-  overflow-x: auto; scrollbar-width: none;   /* very narrow screens scroll sideways instead of overflowing */
+  flex-wrap: wrap;   /* very narrow screens wrap to a second line; overflow stays visible so dropdowns are not clipped */
 }
-.tabs::-webkit-scrollbar { display: none; }
 .tab {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 6px 2px 12px;
@@ -78,6 +77,33 @@ a { color: inherit; text-decoration: none; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
 .tab.active svg { stroke: var(--ink); }
+
+/* Dropdown groups: a <details> styled like a tab, with a small menu under it. */
+.tab-group { position: relative; }
+.tab-group > summary { list-style: none; cursor: pointer; }
+.tab-group > summary::-webkit-details-marker { display: none; }
+.tab-group.active > .tab, .tab-group[open] > .tab { color: var(--ink); }
+.tab-group.active > .tab { border-bottom-color: var(--accent); }
+.tab-group.active > .tab svg, .tab-group[open] > .tab svg { stroke: var(--ink); }
+.caret {
+  display: inline-block; width: 6px; height: 6px; margin-left: 3px; vertical-align: 2px;
+  border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg); transition: transform .15s;
+}
+.tab-group[open] .caret { transform: rotate(225deg); vertical-align: -1px; }
+.tab-menu {
+  position: absolute; z-index: 30; top: 100%; left: 50%; transform: translateX(-50%);
+  min-width: 170px; padding: 6px; margin-top: 2px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.tab-menu a {
+  display: block; padding: 9px 12px; border-radius: 8px;
+  font-size: 14px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+}
+.tab-menu a:hover { background: var(--bg-card); color: var(--ink); }
+.tab-menu a.active { color: var(--accent-dark); background: #FFF5F6; }
+.tab-group > summary:focus-visible, .tab-menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 
 /* Section header */
 .section-head {

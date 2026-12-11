@@ -20,48 +20,50 @@
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         <span>Browse</span>
       </a>
-      <a class="tab {% if current == 'listings:cbv_base' %}active{% endif %}" href="{% url 'listings:cbv_base' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
-        <span>Available now</span>
-      </a>
-      <a class="tab {% if current == 'listings:search' %}active{% endif %}" href="{% url 'listings:search' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <span>Search</span>
-      </a>
+
+      {# Find: other ways to look for a place. A group is highlighted when one of its pages is open. #}
+      <details class="tab-group {% if current == 'listings:search' or current == 'listings:cbv_base' or current == 'listings:proximity' %}active{% endif %}">
+        <summary class="tab">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <span>Find <i class="caret" aria-hidden="true"></i></span>
+        </summary>
+        <div class="tab-menu">
+          <a class="{% if current == 'listings:search' %}active{% endif %}" href="{% url 'listings:search' %}">Search</a>
+          <a class="{% if current == 'listings:cbv_base' %}active{% endif %}" href="{% url 'listings:cbv_base' %}">Available now</a>
+          {% if user.is_authenticated %}<a class="{% if current == 'listings:proximity' %}active{% endif %}" href="{% url 'listings:proximity' %}">Nearby campus</a>{% endif %}
+        </div>
+      </details>
+
       {# Protected pages: only shown once logged in (they require login anyway). #}
       {% if user.is_authenticated %}
-      <a class="tab {% if current == 'listings:mine' or current == 'listings:create' or current == 'listings:update' or current == 'listings:delete' %}active{% endif %}" href="{% url 'listings:mine' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M12 13v4M10 15h4"/></svg>
-        <span>My listings</span>
-      </a>
-      <a class="tab {% if current == 'listings:inquiries' %}active{% endif %}" href="{% url 'listings:inquiries' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-        <span>My inquiries</span>
-      </a>
-      <a class="tab {% if current == 'listings:insights' %}active{% endif %}" href="{% url 'listings:insights' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
-        <span>Insights</span>
-      </a>
-      <a class="tab {% if current == 'listings:vega_charts' %}active{% endif %}" href="{% url 'listings:vega_charts' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="1.5"/><circle cx="12" cy="10" r="1.5"/><circle cx="17" cy="14" r="1.5"/><path d="M7 17L12 10L17 14"/></svg>
-        <span>Charts</span>
-      </a>
-      <a class="tab {% if current == 'listings:proximity' %}active{% endif %}" href="{% url 'listings:proximity' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.5 7 11 7 11z"/></svg>
-        <span>Nearby campus</span>
-      </a>
-      <a class="tab {% if current == 'listings:reports' %}active{% endif %}" href="{% url 'listings:reports' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
-        <span>Reports</span>
-      </a>
       <a class="tab {% if current == 'listings:ai_assistant' %}active{% endif %}" href="{% url 'listings:ai_assistant' %}">
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg>
         <span>AI assistant</span>
       </a>
-      <a class="tab {% if current == 'listings:ai_dashboard' %}active{% endif %}" href="{% url 'listings:ai_dashboard' %}">
-        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
-        <span>AI dashboard</span>
-      </a>
+
+      <details class="tab-group {% if current == 'listings:mine' or current == 'listings:create' or current == 'listings:update' or current == 'listings:delete' or current == 'listings:inquiries' %}active{% endif %}">
+        <summary class="tab">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M12 13v4M10 15h4"/></svg>
+          <span>My space <i class="caret" aria-hidden="true"></i></span>
+        </summary>
+        <div class="tab-menu">
+          <a class="{% if current == 'listings:mine' or current == 'listings:create' or current == 'listings:update' or current == 'listings:delete' %}active{% endif %}" href="{% url 'listings:mine' %}">My listings</a>
+          <a class="{% if current == 'listings:inquiries' %}active{% endif %}" href="{% url 'listings:inquiries' %}">My inquiries</a>
+        </div>
+      </details>
+
+      <details class="tab-group {% if current == 'listings:insights' or current == 'listings:vega_charts' or current == 'listings:reports' or current == 'listings:ai_dashboard' %}active{% endif %}">
+        <summary class="tab">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+          <span>Analytics <i class="caret" aria-hidden="true"></i></span>
+        </summary>
+        <div class="tab-menu">
+          <a class="{% if current == 'listings:insights' %}active{% endif %}" href="{% url 'listings:insights' %}">Insights</a>
+          <a class="{% if current == 'listings:vega_charts' %}active{% endif %}" href="{% url 'listings:vega_charts' %}">Charts</a>
+          <a class="{% if current == 'listings:reports' %}active{% endif %}" href="{% url 'listings:reports' %}">Reports</a>
+          <a class="{% if current == 'listings:ai_dashboard' %}active{% endif %}" href="{% url 'listings:ai_dashboard' %}">AI dashboard</a>
+        </div>
+      </details>
       {% endif %}
     {% endwith %}
   </nav>
@@ -85,3 +87,21 @@
     {% endif %}
   </div>
 </header>
+
+{# Dropdown groups are <details> elements, so they work without JavaScript. This only closes one when you open another, click elsewhere or press Escape. #}
+<script>
+(function () {
+  var groups = document.querySelectorAll('.tab-group');
+  groups.forEach(function (g) {
+    g.addEventListener('toggle', function () {
+      if (g.open) groups.forEach(function (o) { if (o !== g) o.open = false; });
+    });
+  });
+  document.addEventListener('click', function (e) {
+    groups.forEach(function (g) { if (!g.contains(e.target)) g.open = false; });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') groups.forEach(function (g) { g.open = false; });
+  });
+})();
+</script>
