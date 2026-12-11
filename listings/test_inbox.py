@@ -11,7 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import UnleasedUser
-from .models import Inquiry, Listing
+from .models import Inquiry, InquiryMessage, Listing
 
 START = date.today() + timedelta(days=30)
 END = START + timedelta(days=90)
@@ -139,3 +139,107 @@ class ListerInboxTests(TestCase):
         self.client.post(self.respond_url(), {'decision': 'accept'})
         html = self.client.get(reverse('listings:mine')).content.decode()
         self.assertNotIn('new inquir', html)
+
+
+class InquiryConversationTests(TestCase):
+    """Seeker and lister can message each other on an inquiry."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.lister = UnleasedUser.objects.create_user(
+            username='lister', password='Sublease#2026', email='lister@illinois.edu')
+        cls.seeker = UnleasedUser.objects.create_user(
+            username='seeker', password='Sublease#2026', email='seeker@illinois.edu')
+        cls.other = UnleasedUser.objects.create_user(
+            username='other', password='Sublease#2026', email='other@illinois.edu')
+        cls.listing = Listing.objects.create(
+            lister=cls.lister, title='Chat room', description='A room.',
+            monthly_rent=700, street_address='1 Secret St', bedrooms=1, bathrooms=1,
+            available_from=START, available_until=END,
+        )
+        cls.inquiry = Inquiry.objects.create(
+            listing=cls.listing, seeker=cls.seeker, message='Is it still free?')
+
+    def login(self, username):
+        self.client.logout()
+        self.client.login(username=username, password='Sublease#2026')
+
+    def reply_url(self):
+        return reverse('listings:inquiry_reply', args=[self.inquiry.pk])
+
+    def test_lister_reply_shows_to_both_sides(self):
+        self.login('lister')
+        response = self.client.post(self.reply_url(), {'body': 'Yes, come see it Saturday.'})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(f'#inquiry-{self.inquiry.pk}', response['Location'])
+        self.assertIn('Yes, come see it Saturday.', self.client.get(self.listing.get_absolute_url()).content.decode())
+        self.login('seeker')
+        self.assertIn('Yes, come see it Saturday.', self.client.get(reverse('listings:inquiries')).content.decode())
+
+    def test_seeker_can_reply_and_conversation_keeps_order(self):
+        self.login('lister')
+        self.client.post(self.reply_url(), {'body': 'First reply'})
+        self.login('seeker')
+        response = self.client.post(self.reply_url(), {'body': 'Second reply'})
+        self.assertRedirects(response, f"{reverse('listings:inquiries')}#inquiry-{self.inquiry.pk}",
+                             fetch_redirect_response=False)
+        bodies = list(self.inquiry.messages.values_list('body', flat=True))
+        self.assertEqual(bodies, ['First reply', 'Second reply'])
+        senders = list(self.inquiry.messages.values_list('sender__username', flat=True))
+        self.assertEqual(senders, ['lister', 'seeker'])
+
+    def test_outsiders_cannot_read_or_post(self):
+        self.login('lister')
+        self.client.post(self.reply_url(), {'body': 'Private words'})
+        self.login('other')
+        self.assertEqual(self.client.post(self.reply_url(), {'body': 'Hijack'}).status_code, 404)
+        self.assertEqual(self.inquiry.messages.count(), 1)
+        self.assertNotIn('Private words', self.client.get(self.listing.get_absolute_url()).content.decode())
+        self.assertNotIn('Private words', self.client.get(reverse('listings:inquiries')).content.decode())
+
+    def test_anonymous_is_sent_to_login(self):
+        response = self.client.post(self.reply_url(), {'body': 'Hi'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response['Location'].startswith(reverse('account_login')))
+        self.assertEqual(InquiryMessage.objects.count(), 0)
+
+    def test_get_is_not_allowed(self):
+        self.login('seeker')
+        self.assertEqual(self.client.get(self.reply_url()).status_code, 405)
+
+    def test_empty_and_too_long_messages_are_rejected(self):
+        self.login('seeker')
+        self.client.post(self.reply_url(), {'body': '   '})
+        self.client.post(self.reply_url(), {'body': 'x' * 2001})
+        self.assertEqual(InquiryMessage.objects.count(), 0)
+        self.client.post(self.reply_url(), {'body': 'x' * 2000})
+        self.assertEqual(InquiryMessage.objects.count(), 1)
+
+    def test_declined_inquiry_closes_the_conversation_until_accepted(self):
+        respond = reverse('listings:inquiry_respond', args=[self.listing.pk, self.inquiry.pk])
+        self.login('lister')
+        self.client.post(respond, {'decision': 'decline'})
+        self.client.post(self.reply_url(), {'body': 'Sorry, taken'})
+        self.login('seeker')
+        self.client.post(self.reply_url(), {'body': 'Please?'})
+        self.assertEqual(InquiryMessage.objects.count(), 0)
+        page = self.client.get(reverse('listings:inquiries')).content.decode()
+        self.assertIn('conversation is closed', page)
+        self.assertNotIn('name="body"', page)
+        self.login('lister')
+        self.client.post(respond, {'decision': 'accept'})
+        self.client.post(self.reply_url(), {'body': 'Changed my mind'})
+        self.assertEqual(InquiryMessage.objects.count(), 1)
+
+    def test_html_in_a_message_is_escaped(self):
+        self.login('seeker')
+        self.client.post(self.reply_url(), {'body': '<script>alert(1)</script>'})
+        page = self.client.get(reverse('listings:inquiries')).content.decode()
+        self.assertNotIn('<script>alert(1)</script>', page)
+        self.assertIn('&lt;script&gt;', page)
+
+    def test_deleting_the_listing_removes_its_messages(self):
+        self.login('seeker')
+        self.client.post(self.reply_url(), {'body': 'Hello'})
+        self.listing.delete()
+        self.assertEqual(InquiryMessage.objects.count(), 0)

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Listing, ListingMedia, VisitSlot, Inquiry, SavedListing
+from .models import Listing, ListingMedia, VisitSlot, Inquiry, InquiryMessage, SavedListing
 
 
 class ListingMediaInline(admin.TabularInline):
@@ -113,6 +113,18 @@ class VisitSlotAdmin(admin.ModelAdmin):
     ordering = ['slot_start']
 
 
+class InquiryMessageInline(admin.TabularInline):
+    """The back-and-forth between seeker and lister, read-only for moderation."""
+    model = InquiryMessage
+    extra = 0
+    fields = ['sender', 'body', 'created_at']
+    readonly_fields = ['sender', 'body', 'created_at']
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
     """Admin view for seeker inquiries — useful for monitoring platform activity."""
@@ -122,6 +134,7 @@ class InquiryAdmin(admin.ModelAdmin):
     search_fields = ['seeker__username', 'listing__title']
     ordering = ['-created_at']
     readonly_fields = ['created_at', 'updated_at']
+    inlines = [InquiryMessageInline]
 
 
 @admin.register(SavedListing)

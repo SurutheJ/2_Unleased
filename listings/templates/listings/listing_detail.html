@@ -134,7 +134,7 @@
     <h4>Inquiries received ({{ received_inquiries|length }})</h4>
     <p class="inbox-sub">Accepting an inquiry shows the seeker your street address.</p>
     {% for inquiry in received_inquiries %}
-      <div class="inbox-item">
+      <div class="inbox-item" id="inquiry-{{ inquiry.pk }}">
         <div class="inbox-top">
           <span class="inbox-who">
             <a href="{% url 'accounts:public_profile' inquiry.seeker.username %}"><u>{{ inquiry.seeker.get_full_name|default:inquiry.seeker.username }}</u></a>
@@ -143,7 +143,7 @@
           </span>
           <span class="inbox-status inbox-status--{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
         </div>
-        <p class="inbox-msg">{{ inquiry.message }}</p>
+        {% include "listings/partials/_inquiry_thread.html" %}
         <div class="inbox-actions">
           {% if inquiry.status != 'accepted' %}
           <form method="post" action="{% url 'listings:inquiry_respond' listing.pk inquiry.pk %}">

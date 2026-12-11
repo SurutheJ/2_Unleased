@@ -1,0 +1,23 @@
+{# The conversation on one inquiry: the seeker's first message, then the replies, then a reply box. Needs `inquiry` and `user`. #}
+<div class="thread">
+  <div class="bubble {% if inquiry.seeker_id == user.pk %}mine{% endif %}">
+    {{ inquiry.message }}
+    <small>{% if inquiry.seeker_id == user.pk %}You{% else %}{{ inquiry.seeker.get_full_name|default:inquiry.seeker.username }}{% endif %} &middot; {{ inquiry.created_at|date:"M j, g:i a" }}</small>
+  </div>
+  {% for m in inquiry.messages.all %}
+    <div class="bubble {% if m.sender_id == user.pk %}mine{% endif %}">
+      {{ m.body }}
+      <small>{% if m.sender_id == user.pk %}You{% else %}{{ m.sender.get_full_name|default:m.sender.username }}{% endif %} &middot; {{ m.created_at|date:"M j, g:i a" }}</small>
+    </div>
+  {% endfor %}
+</div>
+{% if inquiry.status == 'declined' %}
+  <p class="thread-note">This inquiry was declined, so the conversation is closed.</p>
+{% else %}
+  <form class="reply-form" method="post" action="{% url 'listings:inquiry_reply' inquiry.pk %}">
+    {% csrf_token %}
+    <label class="sr-only" for="reply-{{ inquiry.pk }}">Message</label>
+    <textarea id="reply-{{ inquiry.pk }}" name="body" rows="2" maxlength="2000" required placeholder="Write a message..."></textarea>
+    <button type="submit">Send</button>
+  </form>
+{% endif %}

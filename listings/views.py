@@ -30,7 +30,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from accounts.models import UnleasedUser
 from . import ai_external, ai_local, ai_metrics
 from .forms import ListingForm
-from .models import AIRequestLog, Inquiry, Listing
+from .models import AIRequestLog, Inquiry, InquiryMessage, Listing
 
 
 def allow_cross_origin(view):
@@ -153,7 +153,7 @@ class ListingDetailView(DetailView):
         user = self.request.user
         if user.is_authenticated and user.pk == self.object.lister_id:
             context['received_inquiries'] = list(
-                self.object.inquiries.select_related('seeker').order_by('-created_at'))
+                self.object.inquiries.select_related('seeker').prefetch_related('messages__sender').order_by('-created_at'))
         return context
 
     def post(self, request, *args, **kwargs):
@@ -208,6 +208,41 @@ def inquiry_respond(request, pk, inquiry_pk):
         return redirect(listing.get_absolute_url())
     inquiry.save(update_fields=['status', 'updated_at'])
     return redirect(listing.get_absolute_url())
+
+
+MAX_INQUIRY_MESSAGE_CHARS = 2000
+
+
+@login_required
+@require_POST
+def inquiry_reply(request, inquiry_pk):
+    """
+    POST /listings/inquiries/<inquiry_pk>/reply/ : add a message to an inquiry's conversation.
+
+    Only the two people in the conversation can post: the seeker who sent the inquiry and the
+    lister who owns the listing. Anyone else gets a 404. Once the lister declines, the
+    conversation is closed until they accept again.
+    """
+    inquiry = get_object_or_404(Inquiry.objects.select_related('listing'), pk=inquiry_pk)
+    is_lister = request.user.pk == inquiry.listing.lister_id
+    if not (is_lister or request.user.pk == inquiry.seeker_id):
+        raise Http404("No such conversation.")
+    if is_lister:
+        back = f'{inquiry.listing.get_absolute_url()}#inquiry-{inquiry.pk}'
+    else:
+        back = f"{reverse('listings:inquiries')}#inquiry-{inquiry.pk}"
+
+    body = request.POST.get('body', '').strip()
+    if inquiry.status == Inquiry.Status.DECLINED:
+        messages.error(request, 'This inquiry was declined, so the conversation is closed.')
+    elif not body:
+        messages.error(request, 'Type a message before sending.')
+    elif len(body) > MAX_INQUIRY_MESSAGE_CHARS:
+        messages.error(request, f'Messages can be up to {MAX_INQUIRY_MESSAGE_CHARS:,} characters.')
+    else:
+        InquiryMessage.objects.create(inquiry=inquiry, sender=request.user, body=body)
+        messages.success(request, 'Message sent.')
+    return redirect(back)
 
 
 # ---------------------------------------------------------------------------
@@ -289,6 +324,7 @@ class InquiryLookupView(LoginRequiredMixin, View):
             Inquiry.objects
             .filter(seeker=request.user)        # only your own
             .select_related('listing')
+            .prefetch_related('messages__sender')
         )
         return render(request, self.template_name, {'inquiries': inquiries})
 

@@ -51,7 +51,7 @@
   {# Only request.user's own inquiries are ever loaded (see InquiryLookupView). #}
   <ul class="inq-list">
     {% for inquiry in inquiries %}
-      <li class="inq">
+      <li class="inq" id="inquiry-{{ inquiry.pk }}">
         <div class="inq-top">
           <a href="{{ inquiry.listing.get_absolute_url }}">{{ inquiry.listing.title }}</a>
           <span class="tag tag--{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
@@ -63,6 +63,7 @@
         {% else %}
           <p>The address will appear here once the lister accepts your inquiry.</p>
         {% endif %}
+        {% include "listings/partials/_inquiry_thread.html" %}
       </li>
     {% empty %}
       <li class="empty">
