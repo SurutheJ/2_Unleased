@@ -208,7 +208,6 @@ Based on the Profile screen in our P1-A1 wireframes.
 | My profile | `/profile/` (the round avatar, top right) | Your preferences (budget, move-in window, area, email), activity (listings, saved, visits, inquiries, response rate), lifestyle, your listings and reviews |
 | Edit profile | `/profile/edit/` | Name, bio, housing preferences and lifestyle. Username, email and .edu verification cannot be changed here |
 | Public profile | `/users/<username>/` (linked as "Listed by ..." on every listing) | Name, .edu badge, bio, lifestyle, response rate, available listings and reviews. Budget, dates and email stay private |
-| Inquiries received | the bottom of your own listing page (`/listings/<pk>/`); **My listings** shows a "new inquiries" tag | The lister sees each seeker's name, message and status, and can **Accept** (reveals the street address to that seeker) or **Decline**. Only the lister sees this section, and only the lister can respond |
 
 The response rate is calculated live: the share of inquiries on the user's
 listings that were accepted or declined. After pulling this change, run

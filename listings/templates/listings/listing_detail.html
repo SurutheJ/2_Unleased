@@ -21,26 +21,6 @@
   .inquiry-box .btn:hover { background: var(--accent-dark); }
   .inquiry-box .error { color: #9A2A18; font-size: 13px; font-weight: 600; margin: 0 0 8px; }
   .inquiry-box .success { color: #17683A; font-size: 13.5px; font-weight: 600; margin: 0; }
-  /* Lister's inbox: inquiries received for this listing */
-  .inbox { margin-top: 26px; max-width: 640px; }
-  .inbox h4 { margin: 0 0 4px; }
-  .inbox-sub { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
-  .inbox-item { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 10px; background: #fff; }
-  .inbox-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; }
-  .inbox-who { font-weight: 700; font-size: 14px; }
-  .inbox-who small { font-weight: 500; color: var(--ink-soft); margin-left: 6px; }
-  .inbox-msg { margin: 8px 0 0; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
-  .inbox-actions { display: flex; gap: 8px; margin-top: 12px; }
-  .inbox-actions form { margin: 0; }
-  .inbox-btn { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
-  .inbox-btn--accept { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .inbox-btn--accept:hover { background: var(--accent-dark); }
-  .inbox-btn:hover { background: var(--bg-card); }
-  .inbox-status { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
-  .inbox-status--pending { background: #FFF4DB; color: #8A5A00; }
-  .inbox-status--accepted { background: #E3F4EA; color: #17683A; }
-  .inbox-status--declined { background: #F1F1F1; color: #666; }
-  .inbox-empty { padding: 16px; border: 1px dashed var(--line); border-radius: var(--radius-md); color: var(--ink-soft); font-size: 14px; margin: 0; }
 </style>
 {% endblock %}
 
@@ -127,41 +107,4 @@
       {% endif %}
     {% endif %}
   </div>
-
-  {# Only the lister gets received_inquiries (see ListingDetailView.get_context_data). #}
-  {% if user.is_authenticated and user.pk == listing.lister_id %}
-  <section class="inbox" id="inquiries">
-    <h4>Inquiries received ({{ received_inquiries|length }})</h4>
-    <p class="inbox-sub">Accepting an inquiry shows the seeker your street address.</p>
-    {% for inquiry in received_inquiries %}
-      <div class="inbox-item" id="inquiry-{{ inquiry.pk }}">
-        <div class="inbox-top">
-          <span class="inbox-who">
-            <a href="{% url 'accounts:public_profile' inquiry.seeker.username %}"><u>{{ inquiry.seeker.get_full_name|default:inquiry.seeker.username }}</u></a>
-            {% if inquiry.seeker.is_edu_verified %}<span class="pf-badge pf-badge--ok">&#10003; .edu verified</span>{% endif %}
-            <small>{{ inquiry.created_at|date:"M j, Y" }}</small>
-          </span>
-          <span class="inbox-status inbox-status--{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
-        </div>
-        {% include "listings/partials/_inquiry_thread.html" %}
-        <div class="inbox-actions">
-          {% if inquiry.status != 'accepted' %}
-          <form method="post" action="{% url 'listings:inquiry_respond' listing.pk inquiry.pk %}">
-            {% csrf_token %}<input type="hidden" name="decision" value="accept">
-            <button class="inbox-btn inbox-btn--accept" type="submit">Accept</button>
-          </form>
-          {% endif %}
-          {% if inquiry.status != 'declined' %}
-          <form method="post" action="{% url 'listings:inquiry_respond' listing.pk inquiry.pk %}">
-            {% csrf_token %}<input type="hidden" name="decision" value="decline">
-            <button class="inbox-btn" type="submit">Decline</button>
-          </form>
-          {% endif %}
-        </div>
-      </div>
-    {% empty %}
-      <p class="inbox-empty">No inquiries yet. When a seeker messages you about this listing, it will show up here.</p>
-    {% endfor %}
-  </section>
-  {% endif %}
 {% endblock %}
