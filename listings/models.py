@@ -307,6 +307,29 @@ class Inquiry(models.Model):
         return f"{self.seeker} → {self.listing.title} ({self.status})"
 
 
+class InquiryMessage(models.Model):
+    """
+    One reply in the conversation on an inquiry. The seeker's first message
+    stays on Inquiry.message; every message after that, from the seeker or
+    the lister, is a row here, so the thread reads: Inquiry.message, then
+    these in time order.
+    """
+    inquiry = models.ForeignKey(Inquiry, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='inquiry_messages_sent',
+    )
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+
+    def __str__(self):
+        return f"{self.sender} on inquiry {self.inquiry_id}: {self.body[:40]}"
+
+
 class SavedListing(models.Model):
     """
     Represents a seeker saving/favoriting a listing for later reference.
